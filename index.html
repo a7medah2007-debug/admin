@@ -1,0 +1,1021 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>لوحة التحكم - إدارة نتائج الثانوية العامة</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <!-- Supabase JS Library -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --green-dark:  #1a6b2f;
+      --green-mid:   #2e8b4a;
+      --green-light: #3aab5e;
+      --green-btn:   #28a745;
+      --green-btn-hover: #218838;
+      --white: #ffffff;
+      --gray-light: #f8f9fa;
+      --gray-border: #dee2e6;
+      --text-dark: #212529;
+      --text-muted: #6c757d;
+      --nav-height: 70px;
+      --shadow-sm: 0 2px 4px rgba(0,0,0,.05);
+      --shadow-md: 0 4px 12px rgba(0,0,0,.08);
+      --shadow-lg: 0 10px 30px rgba(0,0,0,.12);
+    }
+
+    body {
+      font-family: 'Cairo', sans-serif;
+      background: #f0f4f1;
+      color: var(--text-dark);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ───── NAVBAR ───── */
+    nav {
+      height: var(--nav-height);
+      background: var(--white);
+      border-bottom: 2px solid #e2e8e4;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 40px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .nav-logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .nav-logo img {
+      height: 48px;
+      width: 48px;
+      object-fit: contain;
+      border-radius: 50%;
+      border: 2px solid var(--green-mid);
+      padding: 2px;
+    }
+
+    .nav-title {
+      font-size: 20px;
+      font-weight: 800;
+      color: var(--green-dark);
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 20px;
+      list-style: none;
+    }
+
+    .nav-links a {
+      text-decoration: none;
+      color: var(--green-dark);
+      font-size: 15px;
+      font-weight: 700;
+      padding: 8px 16px;
+      border: 1.5px solid var(--green-mid);
+      border-radius: 6px;
+      background: transparent;
+      transition: all .25s;
+    }
+
+    .nav-links a:hover {
+      background: var(--green-mid);
+      color: var(--white);
+    }
+
+    /* ───── MAIN CONTAINER ───── */
+    .dashboard-container {
+      max-width: 1400px;
+      width: 100%;
+      margin: 30px auto;
+      padding: 0 20px;
+      display: grid;
+      grid-template-columns: 450px 1fr;
+      gap: 30px;
+      flex-grow: 1;
+    }
+
+    /* ───── CARDS ───── */
+    .card {
+      background: var(--white);
+      border-radius: 12px;
+      padding: 30px;
+      box-shadow: var(--shadow-md);
+      border: 1px solid #e2e8e4;
+      display: flex;
+      flex-direction: column;
+      height: fit-content;
+    }
+
+    .card-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--green-dark);
+      margin-bottom: 20px;
+      padding-bottom: 10px;
+      border-bottom: 2px solid #edf2ef;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* ───── FORM ELEMENTS ───── */
+    .form-group {
+      margin-bottom: 18px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+    }
+
+    label {
+      display: block;
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: #444;
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select {
+      width: 100%;
+      padding: 10px 14px;
+      font-family: 'Cairo', sans-serif;
+      font-size: 14px;
+      border: 1.5px solid var(--gray-border);
+      border-radius: 6px;
+      outline: none;
+      transition: all .2s;
+    }
+
+    input:focus,
+    select:focus {
+      border-color: var(--green-mid);
+      box-shadow: 0 0 0 3px rgba(46,139,74,0.15);
+    }
+
+    /* Subjects Grid */
+    .subjects-section {
+      background: #f8faf9;
+      border-radius: 8px;
+      padding: 15px;
+      margin-bottom: 18px;
+      border: 1px dashed #ced4da;
+    }
+
+    .subjects-section h4 {
+      font-size: 14px;
+      color: var(--green-dark);
+      margin-bottom: 12px;
+      font-weight: 800;
+    }
+
+    .subjects-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .subject-input-wrapper {
+      position: relative;
+    }
+
+    .subject-input-wrapper input {
+      padding-left: 55px; /* Leave space for max mark badge */
+    }
+
+    .max-badge {
+      position: absolute;
+      left: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: #e9ecef;
+      color: #495057;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      pointer-events: none;
+      border: 1px solid #ced4da;
+    }
+
+    .btn-grading {
+      background: #f1f3f5;
+      color: #495057;
+      border: 1px solid #ced4da;
+      padding: 2px 8px;
+      font-size: 11px;
+      font-weight: 600;
+      border-radius: 4px;
+      cursor: pointer;
+      font-family: 'Cairo', sans-serif;
+      transition: all 0.2s;
+      line-height: 1.2;
+    }
+    
+    .btn-grading:hover {
+      background: #e2e3e5;
+      color: #1b1e21;
+    }
+
+    /* Total Score Box */
+    .total-score-box {
+      background: #eef7f0;
+      border: 2px solid var(--green-light);
+      border-radius: 8px;
+      padding: 15px;
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .total-score-box .label {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--green-dark);
+    }
+
+    .total-score-box .value {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--green-mid);
+      line-height: 1.2;
+    }
+
+    /* Buttons */
+    .btn-container {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn {
+      flex-grow: 1;
+      background: var(--green-btn);
+      color: var(--white);
+      border: none;
+      padding: 12px;
+      font-family: 'Cairo', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      border-radius: 6px;
+      transition: background .2s, transform .1s;
+      text-align: center;
+    }
+
+    .btn:hover {
+      background: var(--green-btn-hover);
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-secondary {
+      background: var(--text-muted);
+    }
+
+    .btn-secondary:hover {
+      background: #5a6268;
+    }
+
+    .badge-mode {
+      background: #eef7f0;
+      color: var(--green-mid);
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-weight: 700;
+    }
+
+    .badge-mode.edit-mode {
+      background: #fff3cd;
+      color: #856404;
+    }
+
+    /* ───── TABLE AND SEARCH ───── */
+    .search-wrapper {
+      margin-bottom: 20px;
+      display: flex;
+      gap: 15px;
+    }
+
+    .search-wrapper input {
+      flex-grow: 1;
+    }
+
+    .table-container {
+      overflow-x: auto;
+      flex-grow: 1;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: right;
+    }
+
+    th, td {
+      padding: 12px 15px;
+      border-bottom: 1px solid var(--gray-border);
+      font-size: 14px;
+    }
+
+    th {
+      background: #f1f3f5;
+      font-weight: 700;
+      color: #495057;
+    }
+
+    tr:hover {
+      background: #f8f9fa;
+    }
+
+    .badge-status {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .badge-status.pass {
+      background: #d4edda;
+      color: #155724;
+    }
+
+    .badge-status.fail {
+      background: #f8d7da;
+      color: #721c24;
+    }
+
+    .badge-status.retake {
+      background: #fff3cd;
+      color: #856404;
+    }
+
+    .badge-status.grading {
+      background: #e2e3e5;
+      color: #383d41;
+    }
+
+    .action-btns {
+      display: flex;
+      gap: 8px;
+    }
+
+    .action-btn {
+      border: none;
+      padding: 5px 10px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-family: 'Cairo', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      transition: all .2s;
+    }
+
+    .btn-edit {
+      background: #cff4fc;
+      color: #055160;
+    }
+
+    .btn-edit:hover {
+      background: #b6effb;
+    }
+
+    .btn-delete {
+      background: #f8d7da;
+      color: #842029;
+    }
+
+    .btn-delete:hover {
+      background: #f5c2c7;
+    }
+
+    /* ───── TOAST NOTIFICATION ───── */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 20px;
+      background: #333;
+      color: #fff;
+      padding: 12px 24px;
+      border-radius: 6px;
+      font-size: 14px;
+      font-weight: 600;
+      box-shadow: var(--shadow-lg);
+      transform: translateY(100px);
+      opacity: 0;
+      transition: all 0.3s ease;
+      z-index: 999;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+
+    .toast.success { background: #28a745; }
+    .toast.error { background: #dc3545; }
+
+    /* ───── RESPONSIVE ───── */
+    @media (max-width: 1024px) {
+      .dashboard-container {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ══════════ NAVBAR ══════════ -->
+  <nav>
+    <div class="nav-logo">
+      <img src="logo.png" alt="شعار مصر" />
+      <span class="nav-title">لوحة التحكم - إدارة نتائج الطلاب</span>
+    </div>
+    <ul class="nav-links">
+      <li><a href="natiga.html" target="_blank">عرض موقع النتائج ↗</a></li>
+    </ul>
+  </nav>
+
+  <!-- ══════════ MAIN CONTAINER ══════════ -->
+  <div class="dashboard-container">
+    
+    <!-- ─── LEFT: ADD/EDIT FORM ─── -->
+    <div class="card" id="formCard">
+      <div class="card-title">
+        <span id="formTitleText">إضافة نتيجة جديدة</span>
+        <span class="badge-mode" id="formModeBadge">وضع الإضافة</span>
+      </div>
+      
+      <form id="resultForm" onsubmit="saveResult(event)">
+        <!-- Hidden field for editing state -->
+        <input type="hidden" id="editId" value="" />
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="seat_number">رقم الجلوس *</label>
+            <input type="text" id="seat_number" required placeholder="مثال: 123456" />
+          </div>
+          <div class="form-group">
+            <label for="student_name">اسم الطالب *</label>
+            <input type="text" id="student_name" required placeholder="الاسم رباعي" />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label for="school_name">اسم المدرسة</label>
+            <input type="text" id="school_name" placeholder="اسم المدرسة" />
+          </div>
+          <div class="form-group">
+            <label for="branch">الشعبة *</label>
+            <select id="branch" required onchange="onBranchChange()">
+              <option value="علمي علوم">علمي علوم</option>
+              <option value="علمي رياضة">علمي رياضة</option>
+              <option value="أدبي">أدبي</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Section: Subjects Added to Total (المواد المضافة للمجموع) -->
+        <div class="subjects-section">
+          <h4>المواد المضافة للمجموع (المجموع الكلي 320 درجة)</h4>
+          <!-- Core Common Subjects -->
+          <div class="subjects-grid" style="margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #e2e8e4;">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label style="display: flex; justify-content: space-between; align-items: center;">
+                <span>اللغة العربية</span>
+                <button type="button" class="btn-grading" onclick="setGrading(this)">جاري التصحيح</button>
+              </label>
+              <div class="subject-input-wrapper">
+                <input type="text" class="subject-added" data-subj="اللغة العربية" required value="0" oninput="calculateTotal()" />
+                <span class="max-badge">80</span>
+              </div>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label style="display: flex; justify-content: space-between; align-items: center;">
+                <span>اللغة الأجنبية الأولى</span>
+                <button type="button" class="btn-grading" onclick="setGrading(this)">جاري التصحيح</button>
+              </label>
+              <div class="subject-input-wrapper">
+                <input type="text" class="subject-added" data-subj="اللغة الأجنبية الأولى" required value="0" oninput="calculateTotal()" />
+                <span class="max-badge">60</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dynamic Branch Subjects -->
+          <div class="subjects-grid" id="branchSubjectsGrid">
+            <!-- Will be populated dynamically by JavaScript based on branch selection -->
+          </div>
+        </div>
+
+        <!-- Section: Subjects NOT Added to Total (مواد نجاح ورسوب غير مضافة) -->
+        <div class="subjects-section" style="background: #fffcf8; border-color: #ffe8cc;">
+          <h4 style="color: #c77c02;">مواد غير مضافة للمجموع (نجاح / رسوب)</h4>
+          <div class="subjects-grid">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label style="display: flex; justify-content: space-between; align-items: center;">
+                <span>التربية الدينية</span>
+                <button type="button" class="btn-grading" onclick="setGrading(this)">جاري التصحيح</button>
+              </label>
+              <div class="subject-input-wrapper">
+                <input type="text" class="subject-not-added" data-subj="التربية الدينية" required value="0" />
+                <span class="max-badge">20</span>
+              </div>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label style="display: flex; justify-content: space-between; align-items: center;">
+                <span>التربية الوطنية</span>
+                <button type="button" class="btn-grading" onclick="setGrading(this)">جاري التصحيح</button>
+              </label>
+              <div class="subject-input-wrapper">
+                <input type="text" class="subject-not-added" data-subj="التربية الوطنية" required value="0" />
+                <span class="max-badge">20</span>
+              </div>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label style="display: flex; justify-content: space-between; align-items: center;">
+                <span>اللغة الأجنبية الثانية</span>
+                <button type="button" class="btn-grading" onclick="setGrading(this)">جاري التصحيح</button>
+              </label>
+              <div class="subject-input-wrapper">
+                <input type="text" class="subject-not-added" data-subj="اللغة الأجنبية الثانية" required value="0" />
+                <span class="max-badge">40</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row" style="align-items: center;">
+          <!-- Auto-Calculated Total Score Display -->
+          <div class="total-score-box">
+            <div class="label">المجموع الكلي</div>
+            <div class="value"><span id="totalScoreLabel">0</span> / 320</div>
+            <input type="hidden" id="total_score" value="0" />
+          </div>
+
+          <div class="form-group">
+            <label for="status">حالة الطالب *</label>
+            <select id="status" required>
+              <option value="ناجح">ناجح</option>
+              <option value="راسب">راسب</option>
+              <option value="دور ثاني">دور ثاني</option>
+              <option value="جاري التصحيح">جاري التصحيح</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="btn-container">
+          <button type="submit" class="btn" id="submitBtn">حفظ النتيجة</button>
+          <button type="button" class="btn btn-secondary" id="cancelBtn" onclick="resetForm()" style="display: none;">إلغاء التعديل</button>
+        </div>
+      </form>
+    </div>
+
+    <!-- ─── RIGHT: DATABASE RESULTS LIST ─── -->
+    <div class="card" style="flex-grow: 1;">
+      <div class="card-title">
+        <span>قائمة النتائج المدخلة</span>
+        <span id="resultsCount" class="badge-mode" style="background: #e2e8e4; color: var(--green-dark);">0 طلاب</span>
+      </div>
+
+      <div class="search-wrapper">
+        <input type="text" id="searchInput" placeholder="ابحث برقم الجلوس أو اسم الطالب..." oninput="fetchResults()" />
+      </div>
+
+      <div class="table-container">
+        <table>
+          <thead>
+            <tr>
+              <th>رقم الجلوس</th>
+              <th>اسم الطالب</th>
+              <th>الشعبة</th>
+              <th>المجموع</th>
+              <th>النسبة</th>
+              <th>الحالة</th>
+              <th>العمليات</th>
+            </tr>
+          </thead>
+          <tbody id="resultsTableBody">
+            <tr>
+              <td colspan="7" style="text-align: center; color: var(--text-muted); padding: 30px;">
+                جاري تحميل البيانات من قاعدة البيانات...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ TOAST NOTIFICATION ══════════ -->
+  <div class="toast" id="toast"></div>
+
+  <!-- ══════════ JAVASCRIPT CODE ══════════ -->
+  <script>
+    // 1. Supabase Credentials
+    const supabaseUrl = 'https://bbqivmyforcuezpmgjxo.supabase.co';
+    // Using anon key, as RLS is disabled in database
+    const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJicWl2bXlmb3JjdWV6cG1nanhvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI0MTg5OTUsImV4cCI6Mj9sZSI6ImFub24iLCJpYXQiOjE3ODI0MTg5OTUsImV4cCI6MjA5Nzk5NDk5NX0.UEtUoChk9s5ot32Zhn0J5-uQ55HVSZ8s_kvRfujdHLs';
+    
+    // Fallback key resolving issue with truncation
+    const cleanKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJicWl2bXlmb3JjdWV6cG1nanhvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI0MTg5OTUsImV4cCI6MjA5Nzk5NDk5NX0.UEtUoChk9s5ot32Zhn0J5-uQ55HVSZ8s_kvRfujdHLs';
+    
+    const { createClient } = window.supabase;
+    const supabaseClient = createClient(supabaseUrl, cleanKey);
+
+    // Subjects structure mapping by branch
+    const branchSubjects = {
+      'علمي علوم': [
+        { name: 'الأحياء', max: 60 },
+        { name: 'الفيزياء', max: 60 },
+        { name: 'الكيمياء', max: 60 }
+      ],
+      'علمي رياضة': [
+        { name: 'الرياضيات البحتة', max: 30 },
+        { name: 'الرياضيات التطبيقية', max: 30 },
+        { name: 'الفيزياء', max: 60 },
+        { name: 'الكيمياء', max: 60 }
+      ],
+      'أدبي': [
+        { name: 'التاريخ', max: 60 },
+        { name: 'الجغرافيا', max: 60 },
+        { name: 'الإحصاء', max: 60 }
+      ]
+    };
+
+    // On Page Load
+    window.addEventListener('DOMContentLoaded', () => {
+      onBranchChange();
+      fetchResults();
+    });
+
+    // Helper to mark subject as Grading in Progress
+    function setGrading(btn) {
+      const input = btn.closest('.form-group').querySelector('input');
+      input.value = 'جاري التصحيح';
+      calculateTotal();
+    }
+
+    // Populate Dynamic Subjects based on Branch Selection
+    function onBranchChange() {
+      const selectedBranch = document.getElementById('branch').value;
+      const grid = document.getElementById('branchSubjectsGrid');
+      grid.innerHTML = ''; // clear
+
+      const subjects = branchSubjects[selectedBranch] || [];
+      subjects.forEach(subj => {
+        const group = document.createElement('div');
+        group.className = 'form-group';
+        group.style.marginBottom = '0';
+        
+        group.innerHTML = `
+          <label style="display: flex; justify-content: space-between; align-items: center;">
+            <span>${subj.name} ${subj.desc ? '<span style="font-size:11px; font-weight:normal; color:var(--text-muted)">(' + subj.desc + ')</span>' : ''}</span>
+            <button type="button" class="btn-grading" onclick="setGrading(this)">جاري التصحيح</button>
+          </label>
+          <div class="subject-input-wrapper">
+            <input type="text" class="subject-added" data-subj="${subj.name}" required value="0" oninput="calculateTotal()" />
+            <span class="max-badge">${subj.max}</span>
+          </div>
+        `;
+        grid.appendChild(group);
+      });
+
+      calculateTotal();
+    }
+
+    // Live Calculation of Total Score & Automatic Status Suggestion
+    function calculateTotal() {
+      const addedInputs = document.querySelectorAll('.subject-added');
+      let total = 0;
+      let hasGradingInProgress = false;
+      
+      addedInputs.forEach(input => {
+        const valStr = input.value.trim();
+        if (valStr === 'جاري التصحيح') {
+          hasGradingInProgress = true;
+        } else {
+          total += parseFloat(valStr) || 0;
+        }
+      });
+
+      const formattedTotal = parseFloat(total.toFixed(2));
+      document.getElementById('totalScoreLabel').textContent = formattedTotal;
+      document.getElementById('total_score').value = formattedTotal;
+
+      // Suggest Status automatically
+      const statusSelect = document.getElementById('status');
+      
+      // Let's check for fail marks (less than 50% in any subject)
+      let hasFailSubject = false;
+      addedInputs.forEach(input => {
+        const valStr = input.value.trim();
+        if (valStr === 'جاري التصحيح') return;
+        
+        const val = parseFloat(valStr) || 0;
+        const maxBadge = input.closest('.form-group').querySelector('.max-badge');
+        const max = maxBadge ? parseFloat(maxBadge.textContent) : 60;
+        if (val < (max / 2)) {
+          hasFailSubject = true;
+        }
+      });
+
+      if (hasGradingInProgress) {
+        statusSelect.value = 'جاري التصحيح';
+      } else if (hasFailSubject) {
+        statusSelect.value = 'دور ثاني';
+      } else {
+        statusSelect.value = 'ناجح';
+      }
+    }
+
+    // Fetch Results list from Supabase
+    async function fetchResults() {
+      const search = document.getElementById('searchInput').value.trim();
+      let query = supabaseClient
+        .from('student_results')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (search) {
+        // Search by seat number or student name
+        if (isNaN(search)) {
+          query = query.ilike('student_name', `%${search}%`);
+        } else {
+          query = query.eq('seat_number', search);
+        }
+      }
+
+      const { data, error } = await query;
+
+      const tbody = document.getElementById('resultsTableBody');
+      const countLabel = document.getElementById('resultsCount');
+
+      if (error) {
+        showToast('خطأ في جلب البيانات: ' + error.message, 'error');
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: red;">فشل الاتصال بقاعدة البيانات! تأكد من إدخال كود SQL في Supabase.</td></tr>`;
+        return;
+      }
+
+      countLabel.textContent = `${data.length} طلاب`;
+
+      if (data.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--text-muted); padding: 30px;">لا توجد نتائج مطابقة أو مدخلة حالياً.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = '';
+      data.forEach(student => {
+        const tr = document.createElement('tr');
+        const percentage = ((student.total_score / 320) * 100).toFixed(1);
+        
+        let statusBadgeClass = 'pass';
+        if (student.status === 'راسب') statusBadgeClass = 'fail';
+        if (student.status === 'دور ثاني') statusBadgeClass = 'retake';
+        if (student.status === 'جاري التصحيح') statusBadgeClass = 'grading';
+
+        tr.innerHTML = `
+          <td><strong>${student.seat_number}</strong></td>
+          <td>${student.student_name}</td>
+          <td>${student.branch}</td>
+          <td>${student.total_score} / 320</td>
+          <td>${percentage}%</td>
+          <td><span class="badge-status ${statusBadgeClass}">${student.status}</span></td>
+          <td>
+            <div class="action-btns">
+              <button class="action-btn btn-edit" onclick='editStudent(${JSON.stringify(student)})'>تعديل</button>
+              <button class="action-btn btn-delete" onclick="deleteStudent('${student.id}', '${student.student_name}')">حذف</button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Save student result (Insert or Update)
+    async function saveResult(event) {
+      event.preventDefault();
+
+      const editId = document.getElementById('editId').value;
+      const seatNumber = document.getElementById('seat_number').value.trim();
+      const studentName = document.getElementById('student_name').value.trim();
+      const schoolName = document.getElementById('school_name').value.trim();
+      const branch = document.getElementById('branch').value;
+      const totalScore = parseFloat(document.getElementById('total_score').value) || 0;
+      const status = document.getElementById('status').value;
+
+      // Validation check
+      let isValid = true;
+      let validationMessage = '';
+
+      document.querySelectorAll('.subject-added, .subject-not-added').forEach(input => {
+        const valStr = input.value.trim();
+        const maxBadge = input.closest('.form-group').querySelector('.max-badge');
+        const max = maxBadge ? parseFloat(maxBadge.textContent) : 100;
+        const subjName = input.getAttribute('data-subj');
+
+        if (valStr !== 'جاري التصحيح') {
+          const val = parseFloat(valStr);
+          if (isNaN(val) || val < 0 || val > max) {
+            isValid = false;
+            validationMessage = `الدرجة المدخلة لمادة (${subjName}) يجب أن تكون بين 0 و ${max} أو تكون القيمة "جاري التصحيح"`;
+            input.style.borderColor = '#dc3545';
+          } else {
+            input.style.borderColor = '';
+          }
+        } else {
+          input.style.borderColor = '';
+        }
+      });
+
+      if (!isValid) {
+        showToast(validationMessage, 'error');
+        return;
+      }
+
+      // Build JSON for added subjects
+      const subjectsAdded = {};
+      document.querySelectorAll('.subject-added').forEach(input => {
+        const subjName = input.getAttribute('data-subj');
+        const valStr = input.value.trim();
+        if (valStr === 'جاري التصحيح') {
+          subjectsAdded[subjName] = 'جاري التصحيح';
+        } else {
+          subjectsAdded[subjName] = parseFloat(valStr) || 0;
+        }
+      });
+
+      // Build JSON for not added subjects
+      const subjectsNotAdded = {};
+      document.querySelectorAll('.subject-not-added').forEach(input => {
+        const subjName = input.getAttribute('data-subj');
+        const valStr = input.value.trim();
+        if (valStr === 'جاري التصحيح') {
+          subjectsNotAdded[subjName] = 'جاري التصحيح';
+        } else {
+          subjectsNotAdded[subjName] = parseFloat(valStr) || 0;
+        }
+      });
+
+      const payload = {
+        seat_number: seatNumber,
+        student_name: studentName,
+        school_name: schoolName,
+        branch: branch,
+        total_score: totalScore,
+        status: status,
+        subjects_added: subjectsAdded,
+        subjects_not_added: subjectsNotAdded
+      };
+
+      let result;
+      if (editId) {
+        // Update Mode
+        result = await supabaseClient
+          .from('student_results')
+          .update(payload)
+          .eq('id', editId);
+      } else {
+        // Insert Mode
+        result = await supabaseClient
+          .from('student_results')
+          .insert([payload]);
+      }
+
+      if (result.error) {
+        if (result.error.code === '23505') {
+          showToast('عذراً، رقم الجلوس هذا مسجل بالفعل لطالب آخر!', 'error');
+        } else {
+          showToast('حدث خطأ أثناء الحفظ: ' + result.error.message, 'error');
+        }
+      } else {
+        showToast(editId ? 'تم تعديل النتيجة بنجاح' : 'تم حفظ النتيجة بنجاح', 'success');
+        resetForm();
+        fetchResults();
+      }
+    }
+
+    // Populate form to Edit Student
+    function editStudent(student) {
+      document.getElementById('editId').value = student.id;
+      document.getElementById('seat_number').value = student.seat_number;
+      // Disable changing seat number during edit to prevent conflicts
+      document.getElementById('seat_number').disabled = true;
+      document.getElementById('student_name').value = student.student_name;
+      document.getElementById('school_name').value = student.school_name || '';
+      document.getElementById('branch').value = student.branch;
+
+      // First force branch change layout
+      onBranchChange();
+
+      // Populate Added Subjects
+      const addedData = student.subjects_added || {};
+      document.querySelectorAll('.subject-added').forEach(input => {
+        const subjName = input.getAttribute('data-subj');
+        if (addedData[subjName] !== undefined) {
+          input.value = addedData[subjName];
+        }
+      });
+
+      // Populate Not Added Subjects
+      const notAddedData = student.subjects_not_added || {};
+      document.querySelectorAll('.subject-not-added').forEach(input => {
+        const subjName = input.getAttribute('data-subj');
+        if (notAddedData[subjName] !== undefined) {
+          input.value = notAddedData[subjName];
+        }
+      });
+
+      // Update total and set status
+      document.getElementById('total_score').value = student.total_score;
+      document.getElementById('totalScoreLabel').textContent = student.total_score;
+      document.getElementById('status').value = student.status;
+
+      // Update Form Titles UI
+      document.getElementById('formTitleText').textContent = 'تعديل نتيجة الطالب';
+      const badge = document.getElementById('formModeBadge');
+      badge.textContent = 'وضع التعديل';
+      badge.className = 'badge-mode edit-mode';
+      document.getElementById('cancelBtn').style.display = 'inline-block';
+      document.getElementById('submitBtn').textContent = 'تعديل النتيجة';
+      
+      // Scroll to form smoothly
+      document.getElementById('formCard').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    // Delete Student Result
+    async function deleteStudent(id, name) {
+      if (confirm(`هل أنت متأكد من حذف نتيجة الطالب: "${name}" نهائياً؟`)) {
+        const { error } = await supabaseClient
+          .from('student_results')
+          .delete()
+          .eq('id', id);
+
+        if (error) {
+          showToast('حدث خطأ أثناء الحذف: ' + error.message, 'error');
+        } else {
+          showToast('تم حذف النتيجة بنجاح', 'success');
+          fetchResults();
+          // if we were editing this student, reset form
+          if (document.getElementById('editId').value === id) {
+            resetForm();
+          }
+        }
+      }
+    }
+
+    // Reset Form
+    function resetForm() {
+      document.getElementById('editId').value = '';
+      document.getElementById('seat_number').value = '';
+      document.getElementById('seat_number').disabled = false;
+      document.getElementById('student_name').value = '';
+      document.getElementById('school_name').value = '';
+      document.getElementById('branch').value = 'علمي علوم';
+      
+      onBranchChange(); // reset subjects
+
+      document.getElementById('formTitleText').textContent = 'إضافة نتيجة جديدة';
+      const badge = document.getElementById('formModeBadge');
+      badge.textContent = 'وضع الإضافة';
+      badge.className = 'badge-mode';
+      document.getElementById('cancelBtn').style.display = 'none';
+      document.getElementById('submitBtn').textContent = 'حفظ النتيجة';
+    }
+
+    // Show Toast Notification
+    function showToast(message, type = 'success') {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.className = `toast show ${type}`;
+      
+      setTimeout(() => {
+        toast.className = 'toast';
+      }, 4000);
+    }
+  </script>
+</body>
+</html>
